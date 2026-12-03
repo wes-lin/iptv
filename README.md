@@ -7,16 +7,16 @@
 自托管 · 模块化 · 可视化 · NAS 友好
 
 [![GitHub Stars](https://img.shields.io/github/stars/akiralereal/iptv?style=for-the-badge&logo=github&color=181717)](https://github.com/akiralereal/iptv/stargazers)
-[![Docker Pulls](https://img.shields.io/docker/pulls/akiralereal/iptv?style=for-the-badge&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/akiralereal/iptv)
+[![GHCR](https://img.shields.io/badge/GHCR-Container_Registry-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/wes-lin/iptv/pkgs/container/iptv)
 [![License](https://img.shields.io/github/license/akiralereal/iptv?style=for-the-badge&color=22C55E)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-EA4AAA?logo=githubsponsors&logoColor=white&style=for-the-badge)](https://github.com/sponsors/akiralereal)
 
 [![Telegram 公告频道](https://img.shields.io/badge/Telegram-Channel-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/iFansClub)
 [![Telegram 用户交流群](https://img.shields.io/badge/Telegram-Group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/iFansClubChat)
 
-### [🐳 Docker 部署教程](#-快速开始) · [前往 Docker Hub →](https://hub.docker.com/r/akiralereal/iptv)
+### [🐳 Docker 部署教程](#-快速开始) · [前往 GHCR →](https://github.com/wes-lin/iptv/pkgs/container/iptv)
 
-推荐通过 Docker 在 NAS / 服务器上部署，镜像：`akiralereal/iptv:latest`
+推荐通过 Docker 在 NAS / 服务器上部署，镜像：`ghcr.io/wes-lin/iptv:latest`
 
 **当前版本：v5.5.0** · [产品预览](#-产品预览) · [频道覆盖](#-频道覆盖) · [内容来源](#-内容来源与抓取能力) · [功能说明](#-功能全景) · [更新日志](CHANGELOG.md)
 
@@ -203,7 +203,7 @@ iPTV 的重点不只是一份静态频道表，而是一套可独立开关、可
 
 推荐使用 Docker Compose。只需要一个配置文件和一条启动命令，几分钟即可拥有自己的 IPTV 服务。
 
-**Docker 镜像：[`akiralereal/iptv`](https://hub.docker.com/r/akiralereal/iptv)** · [查看版本标签](https://hub.docker.com/r/akiralereal/iptv/tags)。下面使用 `latest` 标签；使用 NAS 图形化容器管理器时，也可直接搜索 `akiralereal/iptv`，按下方配置设置端口和数据目录。
+**Docker 镜像：[`ghcr.io/wes-lin/iptv`](https://github.com/wes-lin/iptv/pkgs/container/iptv)** · [查看版本标签](https://github.com/wes-lin/iptv/pkgs/container/iptv/versions)。下面使用 `latest` 标签；使用 NAS 图形化容器管理器时，请指定完整镜像地址 `ghcr.io/wes-lin/iptv:latest`（仓库为 `ghcr.io`），按下方配置设置端口和数据目录。
 
 ### 1. 创建配置文件
 
@@ -212,7 +212,7 @@ iPTV 的重点不只是一份静态频道表，而是一套可独立开关、可
 ```yaml
 services:
   iptv:
-    image: akiralereal/iptv:latest
+    image: ghcr.io/wes-lin/iptv:latest
     container_name: iptv
     init: true                    # 回收 Chromium 僵尸进程
     ports:

@@ -24,7 +24,7 @@ const WORKFLOW = '.github/workflows/push_docker.yaml'
 const FILES = ['bump-version.js', 'scripts/base-image.mjs', 'Dockerfile', 'package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md', 'web/admin.html', WORKFLOW]
 const { pinnedBase, rewriteBase, baseChanged } = await import('./base-image.mjs')
 
-const tagsIn = (yaml) => [...yaml.matchAll(/akiralereal\/iptv:([\w.]+)/g)].map(m => m[1])
+const tagsIn = (yaml) => [...yaml.matchAll(/ghcr\.io\/wes-lin\/iptv:([\w.]+)/g)].map(m => m[1])
 
 let passed = 0
 const check = (name, fn) => { fn(); passed++; console.log(`  ✅ ${name}`) }
@@ -46,6 +46,18 @@ try {
     assert.ok(tags.some(t => /^\d+\.\d+\.\d+$/.test(t)))
     assert.ok(tags.some(t => /^\d+\.\d+$/.test(t)))
     assert.ok(tags.some(t => /^\d+$/.test(t)))
+  })
+
+  check('仅发布到 GHCR：两个作业使用 GITHUB_TOKEN，保留包写权限与源码关联', () => {
+    const yaml = readFileSync(join(root, WORKFLOW), 'utf-8')
+    assert.match(yaml, /^  IMAGE: ghcr\.io\/wes-lin\/iptv$/m)
+    assert.match(yaml, /permissions:\r?\n  contents: read\r?\n  packages: write/)
+    assert.equal((yaml.match(/registry: ghcr\.io/g) || []).length, 2)
+    assert.equal((yaml.match(/password: \$\{\{ secrets\.GITHUB_TOKEN \}\}/g) || []).length, 2)
+    assert.match(yaml, /org\.opencontainers\.image\.source=https:\/\/github\.com\/\$\{\{ github\.repository \}\}/)
+    assert.doesNotMatch(yaml, /DOCKERHUB_|akiralereal\/iptv/)
+    const compose = readFileSync(join(root, 'docker-compose.yml'), 'utf-8')
+    assert.match(compose, /image: ghcr\.io\/wes-lin\/iptv:latest/)
   })
 
   check('大版本升级：三个版本标签全部跟上', () => {
