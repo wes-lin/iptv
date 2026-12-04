@@ -7,18 +7,18 @@
 自托管 · 模块化 · 可视化 · NAS 友好
 
 [![GitHub Stars](https://img.shields.io/github/stars/akiralereal/iptv?style=for-the-badge&logo=github&color=181717)](https://github.com/akiralereal/iptv/stargazers)
-[![GHCR](https://img.shields.io/badge/GHCR-Container_Registry-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/wes-lin/iptv/pkgs/container/iptv)
+[![Docker Pulls](https://img.shields.io/docker/pulls/akiralereal/iptv?style=for-the-badge&logo=docker&logoColor=white&color=2496ED)](https://hub.docker.com/r/akiralereal/iptv)
 [![License](https://img.shields.io/github/license/akiralereal/iptv?style=for-the-badge&color=22C55E)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-EA4AAA?logo=githubsponsors&logoColor=white&style=for-the-badge)](https://github.com/sponsors/akiralereal)
 
 [![Telegram 公告频道](https://img.shields.io/badge/Telegram-Channel-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/iFansClub)
 [![Telegram 用户交流群](https://img.shields.io/badge/Telegram-Group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/iFansClubChat)
 
-### [🐳 Docker 部署教程](#-快速开始) · [前往 GHCR →](https://github.com/wes-lin/iptv/pkgs/container/iptv)
+### [🐳 Docker 部署教程](#-快速开始) · [前往 Docker Hub →](https://hub.docker.com/r/akiralereal/iptv)
 
-推荐通过 Docker 在 NAS / 服务器上部署，镜像：`ghcr.io/wes-lin/iptv:latest`
+推荐通过 Docker 在 NAS / 服务器上部署，镜像：`akiralereal/iptv:latest`
 
-**当前版本：v5.5.0** · [产品预览](#-产品预览) · [频道覆盖](#-频道覆盖) · [内容来源](#-内容来源与抓取能力) · [功能说明](#-功能全景) · [更新日志](CHANGELOG.md)
+**当前版本：v5.6.0** · [产品预览](#-产品预览) · [频道覆盖](#-频道覆盖) · [内容来源](#-内容来源与抓取能力) · [功能说明](#-功能全景) · [更新日志](CHANGELOG.md)
 
 </div>
 
@@ -164,17 +164,15 @@ iPTV 的重点不只是一份静态频道表，而是一套可独立开关、可
 <summary><b>当前版本更新内容</b></summary>
 
 <!-- CURRENT_RELEASE_NOTES:START -->
-#### v5.5.0 更新内容
+#### v5.6.0 更新内容
 
-本次为「**分组可按关键字排序、订阅换地址不再打乱组内顺序**」版本：「设置 → 自动分组」的规则可以勾「组内按关键字顺序排列」，分组里的频道按关键字的先后排，刷新也不乱；订阅源整批换了地址后，「我的频道」里拖好的组内顺序不再丢；地址带腾讯云、网宿签名的频道换签后不再变成新频道；YouTube 添加单场直播链接不再误报「网络不通」（issue #257）。从 v5.4.1 之前的版本直接升级的，前两版 [v5.4.1](https://github.com/akiralereal/iptv/releases/tag/v5.4.1)（山东八台在部分播放器里报 403、山东新闻过一会儿打不开）和 [v5.4.0](https://github.com/akiralereal/iptv/releases/tag/v5.4.0)（山东台恢复、下线虎牙直播）的内容同样生效。拉取新镜像、重建容器后即生效（只重启容器不会换成新版本），现有配置无需改动（自定义源里地址带签名时间参数的少数频道例外，见第三条）。
+本次为「**订阅源可填回看模板、修复上海台报错**」版本：「源管理」的订阅源卡片上可以填这个源的回看模板，订阅里没写回看的频道按它回看，运营商源的 `&playseek=…`、TXT 格式的源都用得上，不能回看的源可以关掉回看入口；上海台不再因为几台设备同时看、播放器连续重试而报「服务器没取到直播清单」两三分钟；山东台在境外服务器上播不了时，报错写明原因。跳过 v5.5.0 直接升级的，[v5.5.0](https://github.com/akiralereal/iptv/releases/tag/v5.5.0)（分组可按关键字排序、订阅换地址不再打乱组内顺序）的内容同样生效。拉取新镜像、重建容器后即生效（只重启容器不会换成新版本），现有配置无需改动。
 
-- **自动分组规则可以勾「组内按关键字顺序排列」**：以前「设置 → 自动分组」的关键字规则只管把「未分组」里的频道归进分组，组内先后要到「我的频道」里一条条拖。现在添加或编辑规则时多了「组内按关键字顺序排列」，勾上后这个分组里的频道按关键字填写的先后排，一个关键字都没包含的按原来的先后放在最后；订阅刷新、换了地址也不会乱。排的是整个分组：订阅源自带的同名分组、手动移进来的频道都算，不只是规则从「未分组」收进来的那些。名字和某个关键字完全一样的（不分大小写）排在那个关键字的位置，否则看名字里包含的最长的那个关键字：关键字填「民视, 民视台湾台」时，「民视台湾台」排在第二位，不会被「民视」抢到前面；同一个关键字下，名字完全一样的排在前面。规则对所有配置档都生效，优先于「我的频道」里的按名称排序和手动顺序：这样的分组排序按钮显示「排序：关键字」，不能拖拽、整块移到最前或最后，同名线路里也不能调先后，要改先后就到规则里调关键字的顺序。关键字照旧也会把「未分组」里名字含它的频道收进这个分组。默认不勾，已有的规则和组内顺序不受影响。
+- **自定义订阅源可以填回看模板**：订阅里没写回看的频道，在播放器里套用的是咪咕的回看参数（`?playbackbegin=…`）。别家的源不认这套参数，点回放出来的还是直播。运营商源常见的 `&playseek=…` 只能写进订阅文件；TXT 格式的源连写的地方都没有。现在「源管理」的订阅源卡片上多了「回看模板」，可选填「回看天数」。填上这个源的模板，例如 `&playseek=${(b)yyyyMMddHHmmss}-${(e)yyyyMMddHHmmss}`，点「导入并保存」，订阅里没写回看的频道就按它回看。订阅里自己写了回看模板的频道不受影响，咪咕和其它源的回看也照旧。频道地址里已经有 `?` 的用 `&` 开头，没有的用 `?` 开头，也可以填完整网址；模板里有空格、引号或以 `=` 结尾时，卡片上会提示这样填不会生效。这个源根本不能回看的，勾「本源不支持回看」，播放器里就不再显示点不开的回看入口。改完保存即生效，播放器里刷新一次订阅；不填就和以前一样。
 
-- **订阅源整批换了地址，「我的频道」里拖好的组内顺序不再丢**：订阅源里频道的身份含播放地址，组内手动顺序也按它记。聚合订阅整批换了地址（换域名、换签名）后，所有频道都成了「新频道」，以前拖好的顺序一条都对不上，整组变回订阅源里原来的先后。现在保存组内顺序时会顺带记下每个频道当时的名字，换地址后同名的频道接回原来的位置，同名的几条线路按原来的先后一一对上。以前存的顺序里没有名字：升级后在这个分组里拖一下（或用「批量管理」整块移动一次）重新保存，之后才有这个效果。分组改名、切到按名称排序、重置配置档时，记下的名字跟着一起改名或清掉。这一条只管组内顺序，频道的隐藏、改名、移到别的分组仍按频道本身认。
+- **修复上海台报「服务器没取到直播清单」、要两三分钟才恢复**：看看新闻官网的直播地址有访问频率限制，同一个地址 1 秒内被取超过 10 次就整个作废，之后一直回 403。服务器替所有播放器去官网取清单，几台设备同时看一个台、或者播放器失败后连续重试，很容易一下超限；之后这个台对所有人都报「服务器没取到直播清单（此频道须经服务器转发）」，日志里是「全代理清单取回失败，回 502 …回 HTTP 403」，要等两分多钟换地址才恢复。现在同一个台同时来的清单请求只向官网取一次，几个播放器共用；同一个地址的请求排队隔开发出（上海都市的视频分片也算在内）；地址万一还是被拒，马上换新地址，几秒内恢复。上海景观五路同样生效。
 
-- **地址带腾讯云、网宿签名的频道，换签后不再变成新频道**：算频道身份时会去掉地址里的时效和签名参数，订阅源换签名不影响已经做过的隐藏、改名、移动分组和排序。以前只去掉了腾讯云的 txSecret、网宿的 wsSecret，和它们配对的时间参数 txTime、wsTime 还留着，换一次签名频道就变成新频道，这些设置跟着失效：隐藏的冒回来、改的名字复原、移走的回到原分组。现在 txTime、wsTime、wsABSTime 和 nginx 防盗链的 md5 参数也一起去掉。升级后，地址里带这几个参数的频道身份会最后变一次，在它们身上做过的隐藏、改名、移动分组和排序要重新弄一次，之后换签不再丢；勾了「经网络代理转发」的自定义源里这类频道，订阅里的本机地址也会变一次，播放器刷新订阅后就好。只涉及自定义源里地址带这几个参数的频道，精选频道和各抓取模块的频道不受影响。
-
-- **修复 YouTube 添加单场直播链接报「网络不通」（issue #257）**：YouTube 单场直播页面（`watch?v=` 链接）的响应头已经有 18 KB 上下，超过了 Node.js 默认能接收的 16 KB，服务器读不了这个答复，又把它当成连不上 YouTube，报「网络不通：部署机器连不上 YouTube……请到『设置 → 网络代理』填代理地址」，其实网络是通的。在「源管理 → 海外 → YouTube 直播」里粘贴单场直播链接添加、或拿它点「查看场次」都会这样失败；已订阅场次的状态也查不出来，结束了的场次标不出「已结束」。现在服务器取 YouTube 页面时能接收的响应头放宽到 64 KB，填没填网络代理都一样。以后再遇到对方有答复、服务器却读不了的情况，会如实报「YouTube 有响应，但服务器读不了它的答复」并带上错误码，不再叫人去查代理。感谢 @yizhe-finster 定位到原因。
+- **山东台在境外服务器上播不了时，报错写明原因**：山东台（山东卫视、齐鲁等九个台）的官网会拦截境外网络，香港、日本、美国、德国的网络实测都被拦。以前「源管理」里山东模块的报错和播放失败的提示只有「播放密钥获取失败：HTTP 567」，看不出是怎么回事。现在改成「被官网防火墙拦截（HTTP 567），通常是服务器不在中国大陆网络（在境外、香港，或出网走了境外代理）」。这九个台只能在大陆网络的服务器上看，升级解决不了被拦这件事。
 
 <sub>完整更新历史见 <a href="CHANGELOG.md">CHANGELOG.md</a></sub>
 <!-- CURRENT_RELEASE_NOTES:END -->
@@ -203,7 +201,7 @@ iPTV 的重点不只是一份静态频道表，而是一套可独立开关、可
 
 推荐使用 Docker Compose。只需要一个配置文件和一条启动命令，几分钟即可拥有自己的 IPTV 服务。
 
-**Docker 镜像：[`ghcr.io/wes-lin/iptv`](https://github.com/wes-lin/iptv/pkgs/container/iptv)** · [查看版本标签](https://github.com/wes-lin/iptv/pkgs/container/iptv/versions)。下面使用 `latest` 标签；使用 NAS 图形化容器管理器时，请指定完整镜像地址 `ghcr.io/wes-lin/iptv:latest`（仓库为 `ghcr.io`），按下方配置设置端口和数据目录。
+**Docker 镜像：[`akiralereal/iptv`](https://hub.docker.com/r/akiralereal/iptv)** · [查看版本标签](https://hub.docker.com/r/akiralereal/iptv/tags)。下面使用 `latest` 标签；使用 NAS 图形化容器管理器时，也可直接搜索 `akiralereal/iptv`，按下方配置设置端口和数据目录。
 
 ### 1. 创建配置文件
 
@@ -212,7 +210,7 @@ iPTV 的重点不只是一份静态频道表，而是一套可独立开关、可
 ```yaml
 services:
   iptv:
-    image: ghcr.io/wes-lin/iptv:latest
+    image: akiralereal/iptv:latest
     container_name: iptv
     init: true                    # 回收 Chromium 僵尸进程
     ports:
@@ -466,7 +464,9 @@ YouTube 自选频道和固定直播场次没有统一节目单，正在直播及
 
 能，前提是订阅本身声明了回看模板。导入时会保留订阅里的 `catchup`、`catchup-days`、`catchup-source`，写在频道行上或文件头 `#EXTM3U` 上都认，频道行优先；也认 Kodi 的写法 `catchup-type`、`tvg-rec`、`timeshift`。这些声明清洗后逐个频道写回订阅：别名改写成标准写法，完整网址模板补上 `catchup="default"`，SIPTV 式的 `timeshift="N"` 补上 `catchup="shift"`。声明了模板的频道，播放器按源自己的模板（例如 `?playseek=…`）请求回看，不再套用咪咕的模板。
 
-订阅里没写回看、或只写了天数没给模板的频道，模板照旧继承本项目订阅头的咪咕回看模板（`?playbackbegin=…`）。第三方源一般不认这套参数，点回放仍是直播，这是源本身没有声明模板，不是导入时丢了。含引号、逗号、空白或 `${replace}` 的模板会被丢弃（防止撑破播放列表、把访问密码带给第三方），这类频道同样回退为继承订阅头。
+订阅里没写回看、或只写了天数没给模板的频道，模板照旧继承本项目订阅头的咪咕回看模板（`?playbackbegin=…`）。第三方源一般不认这套参数，点回放仍是直播，这是源本身没有声明模板，不是导入时丢了。含引号、空白、以 `=` 结尾或带 `${replace}` 的模板会被丢弃（防止撑破播放列表、把访问密码带给第三方），这类频道同样回退为继承订阅头。
+
+知道这个源的回看参数时（例如运营商源常用的 `&playseek=${(b)yyyyMMddHHmmss}-${(e)yyyyMMddHHmmss}`），在「🌐 源管理」打开这个订阅源，填进「回看模板」，可选填「回看天数」，点「导入并保存」。订阅里没写回看的频道就按这个模板回看，订阅里自己写了模板的频道不受影响；TXT 格式的源没地方写回看，也用这个办法。频道地址里已经有 `?` 的模板用 `&` 开头，没有的用 `?` 开头，也可以填完整网址。这个源根本不能回看的，勾「本源不支持回看」，播放器里就不再显示点不开的回看入口。
 
 订阅更新后才会带上新声明。默认每次重启都会刷新所有订阅源；关掉了「重启时更新」的源，到「🌐 源管理」里点一次「导入并保存」即可。
 

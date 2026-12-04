@@ -1,0 +1,195 @@
+name: Publish upstream to GHCR
+on:
+  schedule:
+    # UTC：北京时间每天 02:17、08:17、14:17、20:17 检查上游。
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 即使上游提交已发布也强制重新构建
+        type: boolean
+        default: false
+concurrency:
+  group: upstream-image-publish
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/wes-lin/iptv
+  UPSTREAM_REPOSITORY: akiralereal/iptv
+permissions:
+  contents: read
+  packages: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      version: ${{ steps.source.outputs.version }}
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - name: Checkout upstream main
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.UPSTREAM_REPOSITORY }}
+          ref: main
+          persist-credentials: false
+      - name: Read upstream revision and version
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          node --input-type=commonjs -e '
+            const fs = require("node:fs");
+            const { version } = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Unsupported upstream version: ${version}`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          '
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Check successful upstream publication
+        id: check
+        env:
+          UPSTREAM_SHA: ${{ steps.source.outputs.sha }}
+          FORCE: ${{ inputs.force }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$FORCE" = true ]; then
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+          elif docker buildx imagetools inspect "$IMAGE:upstream-$UPSTREAM_SHA" > /dev/null 2> inspect-error.txt; then
+            echo 'build=false' >> "$GITHUB_OUTPUT"
+            echo "Upstream $UPSTREAM_SHA has already been published." >> "$GITHUB_STEP_SUMMARY"
+          elif grep -Eqi 'manifest unknown|not found|name unknown' inspect-error.txt; then
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+          else
+            cat inspect-error.txt >&2
+            exit 1
+          fi
+  # 每个平台单独一个 job 并行构建，只按 digest 推送（不打标签），全部成功后由 merge 合成多架构清单再打标签。
+  # arm64 放原生 arm runner：以前在 amd64 上走 QEMU 模拟时，arm64 的 npm ci 时常无输出卡死（历次取消重跑都卡在这一步）。
+  # arm/v7、arm/v6 仍在 amd64 上走 QEMU：GitHub 的 arm64 机器不保证能原生跑 32 位，这两个平台也从没卡过。
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    name: build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64/v8
+            runner: ubuntu-24.04-arm
+          - platform: linux/arm/v7
+            runner: ubuntu-latest
+            qemu: true
+          - platform: linux/arm/v6
+            runner: ubuntu-latest
+            qemu: true
+    runs-on: ${{ matrix.runner }}
+    # 单平台正常 1~3 分钟；卡住到点即失败，在 Actions 页点「Re-run failed jobs」只重跑失败的平台
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.UPSTREAM_REPOSITORY }}
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - name: Prepare
+        run: |
+          platform=${{ matrix.platform }}
+          echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up QEMU
+        if: matrix.qemu
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      # 层缓存存在 GHCR 的 buildcache-<平台> 标签里（每个平台一份，互不覆盖；不像 GitHub 缓存 7 天不用就清）。
+      # Dockerfile 把系统包排在 package.json 之前，发版时 Chromium、Python 这些大层直接复用缓存里的同一份，
+      # 层的 digest 不变，用户升级只下 npm 依赖和代码两层。以前不配缓存，是因为当时 COPY package*.json 排在最前、
+      # 版本号一变后面全部重建，缓存只命中 WORKDIR。
+      # 缓存留在自己的 GHCR；所有架构固定使用 prepare 解析出的同一份上游提交。
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: ${{ matrix.platform }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.prepare.outputs.sha }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.url=https://github.com/${{ env.UPSTREAM_REPOSITORY }}/tree/${{ needs.prepare.outputs.sha }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ env.PLATFORM_PAIR }}
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ env.PLATFORM_PAIR }},mode=max
+      - name: Export digest
+        run: |
+          mkdir -p ${{ runner.temp }}/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "${{ runner.temp }}/digests/${digest#sha256:}"
+      - name: Upload digest
+        uses: actions/upload-artifact@v7
+        with:
+          name: digests-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+  merge:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Create manifest list and push tags
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          UPSTREAM_SHA: ${{ needs.prepare.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tags=(latest "$VERSION" "${VERSION%.*}" "${VERSION%%.*}" "upstream-$UPSTREAM_SHA")
+          args=()
+          for tag in "${tags[@]}"; do
+            args+=(-t "$IMAGE:$tag")
+          done
+          sources=()
+          for digest in *; do
+            sources+=("$IMAGE@sha256:$digest")
+          done
+          docker buildx imagetools create "${args[@]}" "${sources[@]}"
+          echo "Published $IMAGE:$VERSION from $UPSTREAM_REPOSITORY@$UPSTREAM_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Inspect image
+        run: docker buildx imagetools inspect ${{ env.IMAGE }}:latest
